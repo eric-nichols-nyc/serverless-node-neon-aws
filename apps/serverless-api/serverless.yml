@@ -1,0 +1,48 @@
+service: serverless-api
+frameworkVersion: '4'
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  environment:
+    DEBUG: ${env:DEBUG, 0}
+    STAGE: ${env:STAGE, "prod"}
+    DATABASE_URL:${env.DATABASE_URL,"fallback value"}
+  iam:
+    role:
+      name: serverless-my-ssm-role-${env:STAGE, "prod"}
+      statements:
+        - Effect: Allow
+          Resource: '*'
+          Action:
+            - ssm:GetParameter
+            - ssm:GetParameters
+            - ssm:GetParametersByPath
+            - ssm:GetParameterHistory
+            - ssm:DescribeParameters
+
+functions:
+  api:
+    handler: src/index.handler
+    events:
+      - httpApi: '*'
+
+build:
+  esbuild:
+    bundle: true
+    minify: true
+    target: node20
+    platform: node
+
+custom:
+  dotenv:
+    exclude:
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - DATABASE_URL
+
+plugins:
+  - serverless-dotenv-plugin
+  - serverless-offline

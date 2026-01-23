@@ -1,0 +1,31 @@
+name: Deploy serverless-api Production
+
+on:
+  pull_request:
+    types: [ closed ]
+    paths:
+      - 'apps/serverless-api/**'
+      - '.github/workflows/serverless-api-prod-stage.yaml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      STAGE: prod
+    steps:
+    - uses: actions/checkout@v4
+    - name: Use Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20.11"
+        cache: 'npm'
+    - name: Install dependencies
+      working-directory: apps/serverless-api
+      run: npm install
+    - name: Deploy
+      working-directory: apps/serverless-api
+      run: npm run deploy
